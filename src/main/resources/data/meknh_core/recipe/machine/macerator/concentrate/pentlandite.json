@@ -1,0 +1,13 @@
+{
+  "type": "meknh_core:machine",
+  "id": "meknh_core:macerator",
+  "level": "ULV",
+  "time": "10s",
+  "energy": 0.25,
+  "input": [
+    { "type": "item", "ingredient": "meknh_ores:raw_pentlandite", "count": 3 }
+  ],
+  "output": [
+    { "type": "item", "id": "meknh_ores:concentrate_pentlandite", "count": 4 }
+  ]
+}

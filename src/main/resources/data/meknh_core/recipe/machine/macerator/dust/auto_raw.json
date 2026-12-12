@@ -2,6 +2,11 @@
   "type": "meknh_core:machine",
   "id": "meknh_core:macerator",
   "auto": true,
+  "blacklist": [
+    "c:raw_materials/chalcopyrite",
+    "c:raw_materials/malachite",
+    "c:raw_materials/pentlandite"
+  ],
   "level": "ULV",
   "time": "10s",
   "energy": 0.25,

@@ -25,6 +25,9 @@
   "decompress_input": {
     "blacklist": [
       "extendedae:entro_block",
+      "meknh_ores:raw_chalcopyrite_block",
+      "meknh_ores:raw_malachite_block",
+      "meknh_ores:raw_pentlandite_block",
       "minecraft:waxed_copper_block"
     ]
   }
