@@ -1,6 +1,7 @@
 package c_y.meknh_core.common.gui.element;
 
 import c_y.meknh_core.common.gui.layout.MekGuiTextures;
+import c_y.meknh_core.common.gui.menu.MachineMenu;
 import c_y.meknh_core.common.gui.render.GuiDraw;
 import c_y.meknh_core.common.gui.render.MekButtonHover;
 import c_y.meknh_core.common.gui.render.MachineBackgroundMaterial;
@@ -86,6 +87,8 @@ public final class SideConfigPanel {
 
     /** 调用方提供的数据与操作；GUI 不直接依赖机器/锅炉类型。 */
     public interface Context {
+        default MachineMenu tableMenu() { return null; }
+
         int sideMode(int type, Direction side);
 
         boolean supports(int type);
@@ -106,6 +109,7 @@ public final class SideConfigPanel {
     }
 
     private boolean open;
+    private TableRoutingPanel routing;
     private boolean pinned;
     private int configType;
     private BlockPos pos;
@@ -141,6 +145,7 @@ public final class SideConfigPanel {
         this.pinned = pos != null && PINNED.getOrDefault(pos, false);
         this.open = this.pinned;
         this.configType = 0;
+        this.routing = null;
     }
 
     public boolean isOpen() {
@@ -153,11 +158,13 @@ public final class SideConfigPanel {
 
     public void toggle() {
         this.mouseReleased();
+        this.routing = null;
         this.open = !this.open;
     }
 
     public void close() {
         this.mouseReleased();
+        this.routing = null;
         this.open = false;
     }
 
@@ -206,7 +213,8 @@ public final class SideConfigPanel {
         }
         int labelColor = material == null || material == MachineBackgroundMaterial.METAL ? 4210752 : 0xFFF0D3;
 
-        Component title = Component.translatable("gui.meknh_core.config.title." + typeKey(this.configType));
+        Component title = Component.translatable(routing == null
+                ? "gui.meknh_core.config.title." + typeKey(this.configType) : "gui.meknh_core.routing.title");
         int titleLeft = originX + 30;
         int titleRight = originX + WIDTH - 18;
         graphics.drawString(font, title, titleLeft + (titleRight - titleLeft - font.width(title)) / 2,
@@ -233,6 +241,11 @@ public final class SideConfigPanel {
         drawButtonBase(graphics, originX + 136, originY + 6, 14, 14, mouseX, mouseY, canEject);
         graphics.blit(MekGuiTextures.BUTTON_AUTO_EJECT, originX + 136, originY + 6,
                 14, 14, 0, 0, 14, 14, 14, 14);
+        if (routing != null) {
+            routing.render(graphics, font, context, originX, originY, mouseX, mouseY, labelColor);
+            graphics.flush();
+            return;
+        }
         if (!canEject) {
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
@@ -265,7 +278,9 @@ public final class SideConfigPanel {
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
 
-        Component slots = Component.translatable("gui.meknh_core.config.slots");
+        boolean table = configType == 0 && context.tableMenu() != null;
+        if (table) drawButtonBase(graphics, originX + 26, originY + 117, 104, 14, mouseX, mouseY, true);
+        Component slots = Component.translatable(table ? "gui.meknh_core.routing.open" : "gui.meknh_core.config.slots");
         graphics.drawString(font, slots, originX + (WIDTH - font.width(slots)) / 2,
                 originY + 120, labelColor, false);
 
@@ -307,6 +322,7 @@ public final class SideConfigPanel {
             if (type != this.configType && context.supports(type)
                     && mouseX >= tx && mouseX < tx + TYPE_TAB && mouseY >= ty && mouseY < ty + TYPE_TAB) {
                 this.configType = type;
+                this.routing = null;
                 return true;
             }
         }
@@ -319,6 +335,15 @@ public final class SideConfigPanel {
             return true;
         }
 
+        if (routing != null && mouseY >= originY + 20) {
+            if (routing.clicked(context, (int)mouseX - originX, (int)mouseY - originY, button)) routing = null;
+            return true;
+        }
+        if (configType == 0 && context.tableMenu() != null && mouseX >= originX + 26 && mouseX < originX + 130
+                && mouseY >= originY + 117 && mouseY < originY + 131) {
+            routing = new TableRoutingPanel(context.tableMenu());
+            return true;
+        }
         for (RelSide side : RelSide.values()) {
             int x = originX + side.x();
             int y = originY + side.y();
@@ -423,6 +448,10 @@ public final class SideConfigPanel {
             }
         }
 
+        if (routing != null && mouseY >= originY + 20) {
+            routing.tooltip(graphics, font, context, mouseX, mouseY, mouseX - originX, mouseY - originY);
+            return true;
+        }
         if (mouseX >= originX + 38 && mouseX < originX + 118
                 && mouseY >= originY + 25 && mouseY < originY + 37
                 && !context.canEject(this.configType)) {

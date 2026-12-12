@@ -57,6 +57,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
     private final MachineDefinition definition;
     private final MachineLevel machineLevel;
     private final MachineItemHandler inventory;
+    @Nullable private final ShakingTableRoutes tableRoutes;
 
     @Nullable
     private final MachineEnergyStorage energyStorage;
@@ -126,6 +127,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         this.definition = definition;
         this.machineLevel = level;
         this.inventory = new MachineItemHandler(definition.itemInputLimits(), definition.itemOutputLimits(), this::setChanged);
+        this.tableRoutes = definition.isShakingTable() ? new ShakingTableRoutes() : null;
         for (c_y.meknh_core.common.machine.config.SideMode[] modes : this.sideModes) {
             java.util.Arrays.fill(modes, c_y.meknh_core.common.machine.config.SideMode.NONE);
         }
@@ -480,6 +482,24 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         return this.autoEject[type.ordinal()];
     }
 
+    public @Nullable ShakingTableRoutes tableRoutes() {
+        return tableRoutes;
+    }
+
+    public void toggleTableRouting() {
+        if (tableRoutes == null) return;
+        tableRoutes.toggle();
+        setChanged();
+        invalidateSideCapabilities();
+    }
+
+    public void setTableRoute(@Nullable ResourceLocation product, @Nullable Direction side) {
+        if (tableRoutes == null) return;
+        tableRoutes.set(product, side);
+        setChanged();
+        invalidateSideCapabilities();
+    }
+
     public void toggleAutoEject(c_y.meknh_core.common.machine.config.MachineConfigType type) {
         if (!this.canEjectSideType(type)) {
             return;
@@ -509,6 +529,9 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
                 c_y.meknh_core.common.machine.config.MachineConfigType.ITEM, side);
         if (mode == c_y.meknh_core.common.machine.config.SideMode.NONE) {
             return null;
+        }
+        if (tableRoutes != null && mode.allowsExtract()) {
+            return this.inventory.tableView(mode.allowsInsert(), side, tableRoutes);
         }
         if (mode == c_y.meknh_core.common.machine.config.SideMode.BOTH) {
             return this.inventory.externalView();
@@ -1030,7 +1053,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         }
         for (int slot = this.inventory.inputSlots(); slot < this.inventory.getSlots(); slot++) {
             ItemStack stack = this.inventory.getStackInSlot(slot);
-            if (stack.isEmpty()) {
+            if (stack.isEmpty() || (tableRoutes != null && !tableRoutes.allows(stack, side))) {
                 continue;
             }
             for (int targetSlot = 0; targetSlot < target.getSlots() && !stack.isEmpty(); targetSlot++) {
@@ -1480,6 +1503,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
             }
         }
         tag.putByteArray("SideModes", sides);
+        if (tableRoutes != null) tag.put("TableRoutes", tableRoutes.save());
         byte[] eject = new byte[this.autoEject.length];
         for (int index = 0; index < this.autoEject.length; index++) {
             eject[index] = (byte) (this.autoEject[index] ? 1 : 0);
@@ -1528,6 +1552,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         this.steamPerTick = tag.getLong("SteamPerTick");
         this.activeRecipeId = tag.contains("Recipe") ? ResourceLocation.tryParse(tag.getString("Recipe")) : null;
 
+        if (tableRoutes != null) tableRoutes.load(tag.getCompound("TableRoutes"));
         if (tag.contains("SideModes")) {
             byte[] sides = tag.getByteArray("SideModes");
             if (sides.length == Direction.values().length) {

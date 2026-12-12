@@ -2,8 +2,10 @@ package c_y.meknh_core.api.machine;
 
 import c_y.meknh_core.api.recipe.MachineProduct;
 import java.util.List;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * 机器的物品槽：前 {@code inputSlots} 个是输入（可插不可抽），其余是输出（可抽不可插）。
@@ -71,11 +73,15 @@ public final class MachineItemHandler extends ItemStackHandler {
      * 某个面的视图：只开插入（INPUT）、只开抽取（OUTPUT）或两者（BOTH）。
      */
     public net.neoforged.neoforge.items.IItemHandler directionalView(boolean allowInsert, boolean allowExtract) {
-        return new DirectionalView(this.externalView(), allowInsert, allowExtract);
+        return new DirectionalView(this, allowInsert, allowExtract, null, null);
     }
 
-    private record DirectionalView(net.neoforged.neoforge.items.IItemHandler delegate,
-                                   boolean allowInsert, boolean allowExtract)
+    net.neoforged.neoforge.items.IItemHandler tableView(boolean allowInsert, Direction side, ShakingTableRoutes routes) {
+        return new DirectionalView(this, allowInsert, true, side, routes);
+    }
+
+    private record DirectionalView(MachineItemHandler delegate, boolean allowInsert, boolean allowExtract,
+                                   @Nullable Direction side, @Nullable ShakingTableRoutes routes)
             implements net.neoforged.neoforge.items.IItemHandler {
 
         @Override
@@ -85,17 +91,21 @@ public final class MachineItemHandler extends ItemStackHandler {
 
         @Override
         public ItemStack getStackInSlot(int slot) {
-            return this.delegate.getStackInSlot(slot);
+            ItemStack stack = this.delegate.getStackInSlot(slot);
+            if (routes != null && slot >= delegate.inputSlots && !routes.allows(stack, side)) return ItemStack.EMPTY;
+            return stack;
         }
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            return this.allowInsert ? this.delegate.insertItem(slot, stack, simulate) : stack;
+            return this.allowInsert ? this.delegate.externalView().insertItem(slot, stack, simulate) : stack;
         }
 
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            return this.allowExtract ? this.delegate.extractItem(slot, amount, simulate) : ItemStack.EMPTY;
+            if (!allowExtract || slot < delegate.inputSlots || slot >= delegate.getSlots()) return ItemStack.EMPTY;
+            if (routes != null && !routes.allows(delegate.getStackInSlot(slot), side)) return ItemStack.EMPTY;
+            return delegate.extractItem(slot, amount, simulate);
         }
 
         @Override

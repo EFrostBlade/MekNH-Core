@@ -7,6 +7,7 @@ import c_y.meknh_core.api.machine.MachineRegistration;
 import c_y.meknh_core.common.data.voltage.MachineLevel;
 import c_y.meknh_core.common.gui.layout.MachineGuiLayout;
 import c_y.meknh_core.common.gui.layout.SteamGuiLayout;
+import java.util.List;
 import mekanism.api.MekanismAPI;
 import mekanism.api.chemical.Chemical;
 import mekanism.api.chemical.ChemicalStack;
@@ -15,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -65,6 +67,10 @@ public class MachineMenu extends AbstractContainerMenu {
    public static final int BUTTON_REDSTONE = 200;
    public static final int BUTTON_PRIVATE = 201;
    public static final int BUTTON_DUMP_STEAM = 202;
+   public static final int BUTTON_ROUTE_TOGGLE = 240;
+   private static final int BUTTON_ROUTE_BASE = BUTTON_ROUTE_TOGGLE + 1;
+   private static final int ROUTE_ACTIONS = 3; // next, previous, clear
+   private final List<ResourceLocation> routeProducts;
    @Nullable
    private final MachineBlockEntity machine;
    @Nullable
@@ -76,13 +82,20 @@ public class MachineMenu extends AbstractContainerMenu {
    private final int inputSlotCount;
 
    public MachineMenu(int windowId, Inventory playerInventory, @Nullable MachineBlockEntity machine) {
+      this(windowId, playerInventory, machine, machine != null && machine.tableRoutes() != null
+            ? machine.tableRoutes().products(machine) : List.of());
+   }
+
+   public MachineMenu(int windowId, Inventory playerInventory, @Nullable MachineBlockEntity machine, List<ResourceLocation> products) {
       super((MenuType)MachineRegistration.MACHINE_MENU.get(), windowId);
+      this.routeProducts = products;
       this.machine = machine;
       this.definition = machine == null ? null : machine.definition();
       this.level = machine == null ? null : machine.machineLevel();
+      int size = DATA_SIZE + (machine != null && machine.tableRoutes() != null ? products.size() + 2 : 0);
       this.data = machine != null && !playerInventory.player.level().isClientSide()
-         ? new MachineMenu.MachineData(machine)
-         : new SimpleContainerData(DATA_SIZE);
+         ? new MachineMenu.MachineData(machine, products, size)
+         : new SimpleContainerData(size);
       int inputSlots = this.definition == null ? 0 : this.definition.itemInputSlots();
       int outputSlots = this.definition == null ? 0 : this.definition.itemOutputSlots();
       this.inputSlotCount = inputSlots;
@@ -158,7 +171,25 @@ public class MachineMenu extends AbstractContainerMenu {
    public static MachineMenu fromNetwork(int windowId, Inventory playerInventory, RegistryFriendlyByteBuf buffer) {
       BlockPos pos = buffer.readBlockPos();
       MachineBlockEntity machine = playerInventory.player.level().getBlockEntity(pos) instanceof MachineBlockEntity found ? found : null;
-      return new MachineMenu(windowId, playerInventory, machine);
+      List<ResourceLocation> products = buffer.isReadable() ? buffer.readList(buf -> buf.readResourceLocation()) : List.of();
+      return new MachineMenu(windowId, playerInventory, machine, products);
+   }
+
+   public List<ResourceLocation> routeProducts() {
+      return routeProducts;
+   }
+
+   public boolean routingEnabled() {
+      return data.get(DATA_SIZE) != 0;
+   }
+
+   public @Nullable Direction routeSide(int row) {
+      int value = data.get(DATA_SIZE + 1 + row);
+      return value == 0 ? null : Direction.from3DDataValue(value - 1);
+   }
+
+   public static int routeButton(int row, boolean reverse, boolean clear) {
+      return BUTTON_ROUTE_BASE + row * ROUTE_ACTIONS + (clear ? 2 : reverse ? 1 : 0);
    }
 
    private void addPlayerInventory(Inventory playerInventory, int inventoryY, int hotbarY) {
@@ -295,6 +326,22 @@ public class MachineMenu extends AbstractContainerMenu {
    public boolean clickMenuButton(Player player, int id) {
       if (this.machine == null) {
          return false;
+      } else if (id >= BUTTON_ROUTE_TOGGLE) {
+         if (machine.tableRoutes() == null || !machine.canUse(player)) return false;
+         if (id == BUTTON_ROUTE_TOGGLE) {
+            machine.toggleTableRouting();
+            return true;
+         }
+         int row = (id - BUTTON_ROUTE_BASE) / ROUTE_ACTIONS;
+         int action = (id - BUTTON_ROUTE_BASE) % ROUTE_ACTIONS;
+         if (row > routeProducts.size()) return false;
+         // Advance from the authoritative value even when two clicks precede a client sync.
+         ResourceLocation item = row == routeProducts.size() ? null : routeProducts.get(row);
+         Direction current = machine.tableRoutes().direction(item);
+         int value = current == null ? 0 : current.ordinal() + 1;
+         int next = action == 2 ? 0 : Math.floorMod(value + (action == 1 ? -1 : 1), Direction.values().length + 1);
+         machine.setTableRoute(item, next == 0 ? null : Direction.from3DDataValue(next - 1));
+         return true;
       } else if (id == 0 && this.machine.inputFluidTank() != null) {
          return FluidUtil.interactWithFluidHandler(player, InteractionHand.MAIN_HAND, this.machine.inputFluidTank());
       } else if (id == 1 && this.machine.outputFluidTank() != null) {
@@ -367,12 +414,23 @@ public class MachineMenu extends AbstractContainerMenu {
 
    private static final class MachineData implements ContainerData {
       private final MachineBlockEntity machine;
+      private final List<ResourceLocation> products;
+      private final int size;
 
-      private MachineData(MachineBlockEntity machine) {
+      private MachineData(MachineBlockEntity machine, List<ResourceLocation> products, int size) {
          this.machine = machine;
+         this.products = products;
+         this.size = size;
       }
 
       public int get(int index) {
+         if (index >= DATA_SIZE) {
+            var routes = machine.tableRoutes();
+            if (index == DATA_SIZE) return routes.enabled() ? 1 : 0;
+            int row = index - DATA_SIZE - 1;
+            Direction side = routes.direction(row == products.size() ? null : products.get(row));
+            return side == null ? 0 : side.ordinal() + 1;
+         }
          if (index >= 12 && index < 18) {
             return this.sideData(c_y.meknh_core.common.machine.config.MachineConfigType.ITEM, index - 12);
          } else if (index >= 22 && index < 28) {
@@ -420,7 +478,7 @@ public class MachineMenu extends AbstractContainerMenu {
       }
 
       public int getCount() {
-         return DATA_SIZE;
+         return size;
       }
 
       private static int clamp(long value) {

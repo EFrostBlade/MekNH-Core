@@ -674,6 +674,12 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
    private SideConfigPanel.Context configContext() {
       return new SideConfigPanel.Context() {
          @Override
+         public MachineMenu tableMenu() {
+            var menu = MachineScreen.this.menu;
+            return menu.definition() != null && menu.definition().isShakingTable() ? menu : null;
+         }
+
+         @Override
          public int sideMode(int type, Direction side) {
             return MachineScreen.this.menu.data(
                   MachineScreen.this.menu.sideDataBase(type) + side.ordinal());

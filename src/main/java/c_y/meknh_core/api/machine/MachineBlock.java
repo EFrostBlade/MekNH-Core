@@ -5,9 +5,11 @@ import c_y.meknh_core.common.gui.menu.MachineMenu;
 import c_y.meknh_core.common.machine.steam.WaterBucketInteraction;
 import c_y.meknh_core.decor.description.MachineNames;
 import com.mojang.serialization.MapCodec;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -120,11 +122,16 @@ public class MachineBlock extends Block implements EntityBlock {
                         net.minecraft.network.chat.Component.translatable("gui.meknh_core.security.denied"), true);
                 return InteractionResult.FAIL;
             }
+            List<ResourceLocation> products = machine.tableRoutes() == null ? List.of()
+                    : machine.tableRoutes().products(machine);
             serverPlayer.openMenu(
                     new SimpleMenuProvider(
-                            (windowId, inventory, p) -> new MachineMenu(windowId, inventory, machine),
+                            (windowId, inventory, p) -> new MachineMenu(windowId, inventory, machine, products),
                             MachineNames.displayName(this.definition.id(), this.level)),
-                    buffer -> buffer.writeBlockPos(pos));
+                    buffer -> {
+                        buffer.writeBlockPos(pos);
+                        if (machine.tableRoutes() != null) buffer.writeCollection(products, (buf, id) -> buf.writeResourceLocation(id));
+                    });
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
