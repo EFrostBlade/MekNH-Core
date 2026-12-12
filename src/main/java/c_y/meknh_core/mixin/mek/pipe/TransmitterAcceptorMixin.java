@@ -57,7 +57,7 @@ public abstract class TransmitterAcceptorMixin {
                 cir.setReturnValue(false);
             }
         } else if (!content.isEmpty()) {
-            if (chemical) {
+            if (chemical && !fluid) {
                 cir.setReturnValue(false);
             }
         } else if (chemical && !fluid) {

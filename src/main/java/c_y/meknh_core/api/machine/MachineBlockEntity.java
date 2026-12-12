@@ -1166,7 +1166,9 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
             if (this.steamPerTick <= 0L || this.steamTank == null) {
                 return true;
             }
-            return this.steamTank.shrinkStack(this.steamPerTick, Action.EXECUTE) >= this.steamPerTick;
+            // shrinkStack can remove a partial tick's worth without advancing the recipe.
+            return this.steamTank.getStored() >= this.steamPerTick
+                    && this.steamTank.shrinkStack(this.steamPerTick, Action.EXECUTE) == this.steamPerTick;
         }
         if (this.energyPerTick <= 0L) {
             return true;
