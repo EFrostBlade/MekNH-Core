@@ -1,0 +1,13 @@
+{
+  "type": "meknh_core:machine",
+  "id": "meknh_core:forge_hammer",
+  "level": "ULV",
+  "time": "10s",
+  "energy": 0.25,
+  "input": [
+    { "type": "item", "ingredient": "meknh_ores:raw_chalcopyrite", "count": 3 }
+  ],
+  "output": [
+    { "type": "item", "id": "meknh_ores:crushed_chalcopyrite", "count": 4 }
+  ]
+}

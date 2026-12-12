@@ -1,6 +1,7 @@
 package c_y.meknh_core.api.machine;
 
 import c_y.meknh_core.api.recipe.MachineIngredient;
+import c_y.meknh_core.api.recipe.MachineProduct;
 import c_y.meknh_core.api.recipe.MachineRecipe;
 import c_y.meknh_core.common.data.overclock.Overclock;
 import c_y.meknh_core.common.data.voltage.MachineLevel;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -1366,6 +1368,41 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
             return slot >= 0 && slot < this.getSlots() && this.handler.isItemValid(slot, stack);
+        }
+    }
+
+    @Override
+    public boolean canAccept(MachineRecipe recipe, int multiplier) {
+        if (multiplier <= 0 || !hasJointOutputs(recipe)) return MachineOutput.super.canAccept(recipe, multiplier);
+        for (MachineProduct product : recipe.outputs()) {
+            if (!(product instanceof MachineProduct.ItemProduct) && !this.canAccept(product, multiplier)) return false;
+        }
+        return this.inventory.insertBatch(recipe.outputs(), multiplier, true);
+    }
+
+    private static boolean hasJointOutputs(MachineRecipe recipe) {
+        if (recipe.outputs().size() < 2) return false;
+        int items = 0;
+        for (MachineProduct product : recipe.outputs()) {
+            if (product instanceof MachineProduct.ItemProduct && product.chance() >= 1 && ++items == 2) return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void produce(MachineRecipe recipe, RandomSource random, int multiplier) {
+        if (multiplier <= 0 || !hasJointOutputs(recipe)) {
+            MachineOutput.super.produce(recipe, random, multiplier);
+            return;
+        }
+        // 运行期间外部只能抽取输出，不能占用开工时已确认的空间。
+        if (!this.inventory.insertBatch(recipe.outputs(), multiplier, false)) {
+            throw new IllegalStateException("Reserved output space lost at " + this.worldPosition);
+        }
+        for (MachineProduct product : recipe.outputs()) {
+            if (!(product instanceof MachineProduct.ItemProduct) || product.chance() < 1) {
+                this.produce(product, random, multiplier);
+            }
         }
     }
 

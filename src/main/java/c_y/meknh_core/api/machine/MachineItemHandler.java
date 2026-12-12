@@ -1,5 +1,6 @@
 package c_y.meknh_core.api.machine;
 
+import c_y.meknh_core.api.recipe.MachineProduct;
 import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -154,6 +155,40 @@ public final class MachineItemHandler extends ItemStackHandler {
             remaining -= moved;
         }
         return stack.getCount() - remaining;
+    }
+
+    /** 同一批的所有必定物品共享一次试排。先合并同类，再占用空槽，避免挤掉副产物。 */
+    boolean insertBatch(List<MachineProduct> outputs, int multiplier, boolean simulate) {
+        ItemStack[] slots = new ItemStack[this.getSlots() - this.inputSlots];
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = this.getStackInSlot(this.inputSlots + i);
+        }
+        for (MachineProduct product : outputs) {
+            if (!(product instanceof MachineProduct.ItemProduct item) || item.chance() < 1) continue;
+            ItemStack stack = item.stack(item.count() * multiplier);
+            if (stack.isEmpty()) return false;
+            int remaining = stack.getCount();
+            for (int pass = 0; pass < 2 && remaining > 0; pass++) {
+                for (int i = 0; i < slots.length && remaining > 0; i++) {
+                    ItemStack current = slots[i];
+                    if (pass == 0 ? !ItemStack.isSameItemSameComponents(stack, current) : !current.isEmpty()) continue;
+                    int space = this.getSlotLimit(this.inputSlots + i) - current.getCount();
+                    if (space <= 0) continue;
+                    int moved = Math.min(remaining, space);
+                    slots[i] = stack.copyWithCount(current.getCount() + moved);
+                    remaining -= moved;
+                }
+            }
+            if (remaining > 0) return false;
+        }
+        if (!simulate) {
+            for (int i = 0; i < slots.length; i++) {
+                if (slots[i] != this.getStackInSlot(this.inputSlots + i)) {
+                    this.setStackInSlot(this.inputSlots + i, slots[i]);
+                }
+            }
+        }
+        return true;
     }
 
     @Override
