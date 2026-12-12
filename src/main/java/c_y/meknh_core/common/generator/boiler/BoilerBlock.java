@@ -3,13 +3,17 @@ package c_y.meknh_core.common.generator.boiler;
 import c_y.meknh_core.api.generator.boiler.BoilerDefinition;
 import c_y.meknh_core.api.generator.boiler.BoilerRegistration;
 import c_y.meknh_core.api.generator.boiler.BoilerTier;
+import c_y.meknh_core.common.machine.steam.WaterBucketInteraction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -69,6 +73,16 @@ public class BoilerBlock extends Block implements EntityBlock {
     @Override
     public BlockState mirror(BlockState state, Mirror mirror) {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                               Player player, InteractionHand hand, BlockHitResult hit) {
+        if (tier == BoilerTier.LOW && definition.type() == BoilerDefinition.Type.SOLID
+                && stack.is(Items.WATER_BUCKET) && level.getBlockEntity(pos) instanceof BoilerBlockEntity boiler) {
+            return WaterBucketInteraction.fill(level, pos, player, hand, boiler);
+        }
+        return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override

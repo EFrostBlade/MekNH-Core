@@ -1,0 +1,6 @@
+{
+  "parent": "meknh_core:block/machine/shaking_table/deck",
+  "textures": {
+    "bed": "meknh_core:block/machine/shaking_table/wash"
+  }
+}

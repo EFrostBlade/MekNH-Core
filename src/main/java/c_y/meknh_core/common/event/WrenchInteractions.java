@@ -1,6 +1,8 @@
 package c_y.meknh_core.common.event;
 
 import c_y.meknh_core.MekNHCore;
+import c_y.meknh_core.api.machine.ShakingTableBlock;
+import net.minecraft.core.BlockPos;
 import c_y.meknh_core.api.multiblock.MultiblockPartBlock;
 import c_y.meknh_core.api.wrench.WrenchDismantle;
 import net.minecraft.core.Direction;
@@ -62,12 +64,19 @@ public final class WrenchInteractions {
         }
 
         // 2) 扳手 + 潜行：拆进背包。
-        if (WrenchDismantle.canDismantle(stack, player) && WrenchDismantle.isDismantlable(state.getBlock())) {
-            if (!level.isClientSide && !WrenchDismantle.canDismantleAt(level, event.getPos(), player)) {
+        if (WrenchDismantle.canDismantle(stack, player)) {
+            BlockPos pos = event.getPos();
+            if (state.getBlock() instanceof ShakingTableBlock.Feed feed) {
+                pos = feed.mainPos(level, pos, state);
+                if (pos == null) return;
+            } else if (!WrenchDismantle.isDismantlable(state.getBlock())) {
+                return;
+            }
+            if (!level.isClientSide && !WrenchDismantle.canDismantleAt(level, pos, player)) {
                 event.setCanceled(true);
                 return;
             }
-            WrenchDismantle.tryDismantle(level, event.getPos(), player, stack);
+            WrenchDismantle.tryDismantle(level, pos, player, stack);
             consumeOnServer(event);
         }
     }

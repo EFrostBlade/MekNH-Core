@@ -1,5 +1,6 @@
 package c_y.meknh_core.api.machine;
 
+import c_y.meknh_core.MekNHCore;
 import c_y.meknh_core.api.recipe.MachineRecipe;
 import c_y.meknh_core.common.data.voltage.MachineLevel;
 import c_y.meknh_core.common.recipe.RecipeStats;
@@ -40,6 +41,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public record MachineDefinition(ResourceLocation id, List<MachineLevel> levels, List<MachineSlotGroup> inputs,
                                 List<MachineSlotGroup> outputs, int time, double energy, String overlay) {
+
+    public static final ResourceLocation SHAKING_TABLE = MekNHCore.rl("shaking_table");
+
+    public boolean isShakingTable() {
+        return SHAKING_TABLE.equals(id);
+    }
 
     /**
      * 机器 JSON 的时间默认值（tick）。

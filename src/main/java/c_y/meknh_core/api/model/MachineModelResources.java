@@ -72,6 +72,8 @@ public final class MachineModelResources {
     public static Map<ResourceLocation, byte[]> build() {
         Map<ResourceLocation, byte[]> resources = new LinkedHashMap<>();
         for (MachineVariant variant : MachineRegistration.variants()) {
+            // The open shaking table has its own blockstate and models in the static resource pack.
+            if (variant.definition().isShakingTable()) continue;
             String name = variant.path();
             String casing = casingTexture(variant.level());
             String overlay = "meknh_core:block/machine/" + variant.definition().overlay();

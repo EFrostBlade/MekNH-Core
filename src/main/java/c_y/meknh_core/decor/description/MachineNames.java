@@ -1,6 +1,7 @@
 package c_y.meknh_core.decor.description;
 
 import c_y.meknh_core.MekNHCore;
+import c_y.meknh_core.api.machine.MachineDefinition;
 import c_y.meknh_core.common.data.voltage.MachineLevel;
 import c_y.meknh_core.common.data.voltage.VoltageTier;
 import net.minecraft.network.chat.Component;
@@ -110,6 +111,7 @@ public final class MachineNames {
      */
     public static MutableComponent displayName(ResourceLocation machineId, MachineLevel level) {
         String machineKey = machineKey(machineId);
+        if (MachineDefinition.SHAKING_TABLE.equals(machineId)) return Component.translatable(machineKey);
         if (level.isSteam() && machineId.getPath().equals("electric_stove")) {
             machineKey = "machine." + MekNHCore.MODID + ".electric_stove_steam";
         }

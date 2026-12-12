@@ -31,7 +31,8 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 public class MachineMenu extends AbstractContainerMenu {
-   public static final int DATA_SIZE = 44;
+   public static final int DATA_TABLE_WATER = 54;
+   public static final int DATA_SIZE = DATA_TABLE_WATER + 1;
    public static final int DATA_ENERGY = 0;
    public static final int DATA_STEAM = 1;
    public static final int DATA_PROGRESS = 2;
@@ -81,7 +82,7 @@ public class MachineMenu extends AbstractContainerMenu {
       this.level = machine == null ? null : machine.machineLevel();
       this.data = machine != null && !playerInventory.player.level().isClientSide()
          ? new MachineMenu.MachineData(machine)
-         : new SimpleContainerData(54);
+         : new SimpleContainerData(DATA_SIZE);
       int inputSlots = this.definition == null ? 0 : this.definition.itemInputSlots();
       int outputSlots = this.definition == null ? 0 : this.definition.itemOutputSlots();
       this.inputSlotCount = inputSlots;
@@ -406,6 +407,7 @@ public class MachineMenu extends AbstractContainerMenu {
                case 46 -> this.machine.strictInput() ? 1 : 0;
                case 47 -> this.machine.outputColor();
                case 48, 49, 50, 51, 52, 53 -> this.machine.inputColor(Direction.values()[index - 48]);
+               case DATA_TABLE_WATER -> this.machine.tableWaterCost();
             };
          }
       }
@@ -418,7 +420,7 @@ public class MachineMenu extends AbstractContainerMenu {
       }
 
       public int getCount() {
-         return 54;
+         return DATA_SIZE;
       }
 
       private static int clamp(long value) {

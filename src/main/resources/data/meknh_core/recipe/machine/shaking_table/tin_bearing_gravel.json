@@ -1,0 +1,14 @@
+{
+  "type": "meknh_core:machine",
+  "id": "meknh_core:shaking_table",
+  "level": "ULV",
+  "time": "2s",
+  "energy": 0.25,
+  "input": [
+    { "type": "item", "ingredient": "meknh_ores:tin_bearing_gravel", "count": 1 },
+    { "type": "fluid", "fluid": "minecraft:water", "amount": 100 }
+  ],
+  "output": [
+    { "type": "item", "id": "meknh_ores:cassiterite_grain", "count": 3 }
+  ]
+}

@@ -1,5 +1,6 @@
 package c_y.meknh_core.api.machine;
 
+import c_y.meknh_core.api.recipe.MachineIngredient;
 import c_y.meknh_core.api.recipe.MachineRecipe;
 import c_y.meknh_core.common.data.overclock.Overclock;
 import c_y.meknh_core.common.data.voltage.MachineLevel;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
@@ -45,7 +47,8 @@ import org.slf4j.Logger;
  * <p>本类同时实现 {@link MachineOutput}，作为配方的产物入口。</p>
  */
 public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_y.meknh_core.common.machine.DropperTankHolder,
-        c_y.meknh_core.common.pipe.FeEnergyEndpoint, c_y.meknh_core.common.security.SecureBlockEntity {
+        c_y.meknh_core.common.pipe.FeEnergyEndpoint, c_y.meknh_core.common.security.SecureBlockEntity,
+        c_y.meknh_core.api.wrench.DismantleAware {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
@@ -167,7 +170,18 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
             }
         }
 
-        this.inputFluidTank = fluidInput > 0L ? new FluidTank((int) Math.min(Integer.MAX_VALUE, fluidInput)) : null;
+        if (definition.isShakingTable()) {
+            this.sideModes[c_y.meknh_core.common.machine.config.MachineConfigType.FLUID.ordinal()][Direction.UP.ordinal()]
+                    = c_y.meknh_core.common.machine.config.SideMode.INPUT;
+            this.inputFluidTank = new FluidTank(Math.toIntExact(fluidInput), stack -> stack.getFluid() == Fluids.WATER) {
+                @Override
+                protected void onContentsChanged() {
+                    MachineBlockEntity.this.setChanged();
+                }
+            };
+        } else {
+            this.inputFluidTank = fluidInput > 0L ? new FluidTank((int) Math.min(Integer.MAX_VALUE, fluidInput)) : null;
+        }
         this.outputFluidTank = fluidOutput > 0L ? new FluidTank((int) Math.min(Integer.MAX_VALUE, fluidOutput)) : null;
 
         // 蒸汽机器的蒸汽走独立的蒸汽罐；气体输入罐拒绝蒸汽，避免管道把蒸汽灌进气体槽里被「吃掉」
@@ -242,6 +256,12 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
 
     public MachineLevel machineLevel() {
         return this.machineLevel;
+    }
+
+    @Override
+    public void onDismantleSaved(ItemStack drop) {
+        // The wrench has already packed these stacks in the machine item.
+        if (this.definition.isShakingTable()) this.inventory.resetContents();
     }
 
     public MachineItemHandler inventory() {
@@ -354,11 +374,26 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         return c_y.meknh_core.common.machine.config.SideMode.NONE;
     }
 
+    @Override
+    public void invalidateCapabilities() {
+        super.invalidateCapabilities();
+        // The feed can be in a different chunk and has no block entity of its own.
+        BlockState state = getBlockState();
+        if (level != null && state.getBlock() instanceof ShakingTableBlock && state.getValue(ShakingTableBlock.EXTENDED)) {
+            level.invalidateCapabilities(ShakingTableBlock.feedPos(state, worldPosition));
+        }
+    }
+
     private void invalidateSideCapabilities() {
         if (this.level != null && !this.level.isClientSide) {
-            this.level.invalidateCapabilities(this.worldPosition);
+            this.invalidateCapabilities();
             // 同时通知相邻管道/机器重新查询能力，避免它们继续持有旧引用。
             this.level.updateNeighborsAt(this.worldPosition, this.getBlockState().getBlock());
+            BlockState state = getBlockState();
+            if (state.getBlock() instanceof ShakingTableBlock table && state.getValue(ShakingTableBlock.EXTENDED)) {
+                BlockPos feed = ShakingTableBlock.feedPos(state, this.worldPosition);
+                this.level.updateNeighborsAt(feed, table.feed);
+            }
         }
     }
 
@@ -540,11 +575,13 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         if (world == null) {
             return true;
         }
-        return switch (this.redstoneMode) {
-            case DISABLED -> true;
-            case HIGH -> world.hasNeighborSignal(this.worldPosition);
-            case LOW -> !world.hasNeighborSignal(this.worldPosition);
-        };
+        if (this.redstoneMode == c_y.meknh_core.common.machine.config.RedstoneMode.DISABLED) return true;
+        boolean powered = world.hasNeighborSignal(this.worldPosition);
+        BlockState state = getBlockState();
+        if (!powered && state.getBlock() instanceof ShakingTableBlock && state.getValue(ShakingTableBlock.EXTENDED)) {
+            powered = world.hasNeighborSignal(ShakingTableBlock.feedPos(state, this.worldPosition));
+        }
+        return this.redstoneMode == c_y.meknh_core.common.machine.config.RedstoneMode.HIGH ? powered : !powered;
     }
 
     @Nullable
@@ -808,11 +845,52 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
         return this.energyPerTick;
     }
 
-    /**
-     * GUI 问题提示位：1=蒸汽不足，2=没有匹配配方，4=输出已满。
-     */
+    // The active batch has already consumed its feed. Before starting, match the ore alone
+    // so that the menu can report what is missing even when there is no water yet.
+    @Nullable
+    private MachineRecipe tableRecipe() {
+        if (this.activeRecipe != null) return this.activeRecipe;
+        ItemStack feed = this.inventory.getStackInSlot(0);
+        if (feed.isEmpty()) return null;
+        for (var holder : MachineRecipeLookup.allFor(this.level.getRecipeManager(), this.definition.id())) {
+            for (var input : holder.value().inputs()) {
+                if (input instanceof MachineIngredient.Item item && item.ingredient().test(feed)) return holder.value();
+            }
+        }
+        return null;
+    }
+
+    public int tableWaterCost() {
+        if (!this.definition.isShakingTable()) return 0;
+        MachineRecipe recipe = tableRecipe();
+        if (recipe != null) {
+            for (var input : recipe.inputs()) {
+                if (input instanceof MachineIngredient.Fluid water) return water.amount();
+            }
+        }
+        return 0;
+    }
+
+    /** GUI flags: power 1, recipe 2, output 4, redstone 8, water 16, ore quantity 32. */
     public int warningCode() {
         int code = this.redstoneBlocked() ? 8 : 0;
+        if (this.definition.isShakingTable()) {
+            if (this.activeRecipe != null) {
+                return this.canAffordTick(0, this.steamPerTick) ? code : code | 1;
+            }
+            if (this.lastStartResult == StartResult.NO_RECIPE) {
+                MachineRecipe recipe = tableRecipe();
+                if (recipe != null) {
+                    for (var input : recipe.inputs()) {
+                        if (input instanceof MachineIngredient.Item item
+                                && this.inventory.getStackInSlot(0).getCount() < item.count()) code |= 32;
+                        if (input instanceof MachineIngredient.Fluid water
+                                && this.inputFluidTank.getFluidAmount() < water.amount()) code |= 16;
+                    }
+                    return code;
+                }
+            }
+        }
         if (!this.running && this.hasInputs()) {
             code |= switch (this.lastStartResult) {
                 case NO_POWER -> 1;
@@ -919,6 +997,14 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
             for (Direction side : Direction.values()) {
                 if (!this.sideMode(type, side).allowsExtract()) {
                     continue;
+                }
+                BlockState state = getBlockState();
+                if (type == c_y.meknh_core.common.machine.config.MachineConfigType.ITEM
+                        && state.getBlock() instanceof ShakingTableBlock && state.getValue(ShakingTableBlock.EXTENDED)) {
+                    Direction front = state.getValue(MachineBlock.FACING);
+                    // Only exterior faces can eject. The internal face leads back to our own inventory.
+                    if (side != front) this.ejectItems(world, side, ShakingTableBlock.feedPos(state, worldPosition).relative(side));
+                    if (side == front.getOpposite()) continue;
                 }
                 BlockPos targetPos = this.worldPosition.relative(side);
                 switch (type) {
@@ -1133,6 +1219,7 @@ public class MachineBlockEntity extends BlockEntity implements MachineOutput, c_
                 return true;
             }
         }
+        if (this.definition.isShakingTable()) return false; // Water alone is an idle, primed table.
         if (this.inputFluidTank != null && !this.inputFluidTank.isEmpty()) {
             return true;
         }

@@ -77,6 +77,7 @@ public final class RuntimeBlockTags {
         }
         for (MachineVariant variant : MachineRegistration.variants()) {
             metal.add(variant.path());
+            if (variant.definition().isShakingTable()) metal.add("shaking_table_feed");
         }
         for (MultiblockVariant variant : MultiblockRegistration.variants()) {
             metal.add(variant.path());

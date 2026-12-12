@@ -6,6 +6,7 @@ import c_y.meknh_core.api.machine.MachineRegistration;
 import c_y.meknh_core.api.recipe.MachineIngredient;
 import c_y.meknh_core.api.recipe.MachineProduct;
 import c_y.meknh_core.api.recipe.MachineRecipe;
+import c_y.meknh_core.common.data.overclock.Overclock;
 import c_y.meknh_core.common.data.voltage.VoltageTier;
 import c_y.meknh_core.common.gui.layout.MachineGuiTextures;
 import c_y.meknh_core.common.gui.layout.SteamGuiLayout;
@@ -57,7 +58,8 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
     public MachineRecipeCategory(MachineDefinition definition, IGuiHelper guiHelper) {
         this.definition = definition;
         this.recipeType = RecipeType.create(MekNHCore.MODID, "machine_" + definition.id().getPath(), MachineRecipe.class);
-        this.hasTank = definition.fluidOutputCapacity() > 0L || definition.chemicalOutputCapacity() > 0L
+        this.hasTank = definition.fluidInputCapacity() > 0L || definition.fluidOutputCapacity() > 0L
+                || definition.chemicalOutputCapacity() > 0L
                 || definition.id().equals(MekNHCore.rl("extractor"));
         this.background = new GuiBackground(definition, this.hasTank);
         ItemStack iconStack = MachineRegistration.variants().stream()
@@ -158,8 +160,24 @@ public final class MachineRecipeCategory implements IRecipeCategory<MachineRecip
         int time = recipe.time() > 0 ? recipe.time() : this.definition.resolveTime(recipe);
         double energy = recipe.energy() >= 0.0D ? recipe.energy() : this.definition.resolveEnergy(recipe);
         VoltageTier tier = recipe.level();
-        long totalEu = Math.round(energy * tier.voltage() * time);
         var font = net.minecraft.client.Minecraft.getInstance().font;
+        if (definition.isShakingTable()) {
+            var machine = definition.levels().getFirst();
+            int ticks = Overclock.ticks(time, 0, machine);
+            long steam = machine.steamPerTick(Overclock.energyPerTick(energy, tier, 0));
+            graphics.drawString(font, Component.translatable("jei.meknh_core.table.time",
+                    BigDecimal.valueOf(ticks / 20.0).stripTrailingZeros().toPlainString()), 6, 32, 0x404040, false);
+            for (var input : recipe.inputs()) {
+                if (input instanceof MachineIngredient.Fluid water) {
+                    graphics.drawString(font, Component.translatable("jei.meknh_core.table.water", water.amount()),
+                            68, 32, 0x404040, false);
+                }
+            }
+            graphics.drawString(font, Component.translatable("jei.meknh_core.table.steam", ticks * steam), 6, 41, 0x404040, false);
+            graphics.drawString(font, Component.translatable("jei.meknh_core.table.rate", steam), 6, 50, 0x404040, false);
+            return;
+        }
+        long totalEu = Math.round(energy * tier.voltage() * time);
         // 左下三行提示：耗时 / 总 FE / 功耗，和旧版一致，蒸汽机器也显示（按 ULV 计）。
         graphics.drawString(font, Component.translatable("jei.meknh_core.time", seconds(time)),
                 6, 32, 0x404040, false);

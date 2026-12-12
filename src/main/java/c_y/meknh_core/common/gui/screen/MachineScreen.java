@@ -151,6 +151,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             // 电力合金炉/电炉等：右侧竖向能量条。
             GaugeElement.renderPower(graphics, null, this.energyRatio(), this.leftPos + 164, this.topPos + 16, 6, 54);
          }
+         if (this.hasTableWater()) {
+            int x = this.leftPos + WATER_X;
+            int y = this.topPos + WATER_Y;
+            GuiDraw.nineSliceXY(graphics, MekGuiTextures.SLOT_INPUT, x, y,
+                  WATER_WIDTH, WATER_HEIGHT, 1, 1, 18, 18, 0, 0, 18, 18);
+            var fluid = this.menu.syncedFluid(MachineMenu.DATA_FLUID_IN, MachineMenu.DATA_FLUID_IN_ID);
+            GaugeElement.renderGauge(graphics, null, GaugeElement.FILL_FLUID_IN,
+                  (float)fluid.getAmount() / this.menu.fluidCapacity(true),
+                  x + 1, y + 1, WATER_WIDTH - 2, WATER_HEIGHT - 2, GaugeElement.Content.of(fluid));
+         }
          // 提取机 MEK 输出：18x18 输出槽竖向拉伸成罐体，再叠一张刻度。
          if (this.hasMekOutputSlot()) {
             int x = this.mekSlotX();
@@ -376,7 +386,16 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
       }
 
       // 流体/化学品槽：有内容时显示名称 + mB，空槽不显示。
-      if (this.renderTankTooltip(graphics, mouseX, mouseY)) {
+      if (this.hasTableWater() && this.overTableWater(mouseX, mouseY)) {
+         var lines = new java.util.ArrayList<Component>();
+         lines.add(Component.translatable("gui.meknh_core.table.water",
+               this.menu.data(MachineMenu.DATA_FLUID_IN), this.menu.fluidCapacity(true)));
+         int amount = this.menu.data(MachineMenu.DATA_TABLE_WATER);
+         if (amount > 0) lines.add(Component.translatable("gui.meknh_core.table.batch", amount));
+         graphics.renderComponentTooltip(this.font, lines, mouseX, mouseY);
+         return;
+      }
+      if (!this.hasTableWater() && this.renderTankTooltip(graphics, mouseX, mouseY)) {
          return;
       }
 
@@ -475,6 +494,18 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
          return true;
       }
       return false;
+   }
+
+   private static final int WATER_X = 10, WATER_Y = 16, WATER_WIDTH = 18, WATER_HEIGHT = 58;
+
+   private boolean hasTableWater() {
+      return this.menu.definition() != null && this.menu.definition().isShakingTable();
+   }
+
+   private boolean overTableWater(double mouseX, double mouseY) {
+      int x = this.leftPos + WATER_X;
+      int y = this.topPos + WATER_Y;
+      return mouseX >= x && mouseX < x + WATER_WIDTH && mouseY >= y && mouseY < y + WATER_HEIGHT;
    }
 
    private boolean hasMekOutputSlot() {
@@ -598,6 +629,8 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
       if ((code & 8) != 0) {
          tooltip.add(Component.translatable("gui.meknh_core.warning.redstone"));
       }
+      if ((code & 16) != 0) tooltip.add(Component.translatable("gui.meknh_core.warning.no_water"));
+      if ((code & 32) != 0) tooltip.add(Component.translatable("gui.meknh_core.table.more_ore"));
       return tooltip;
    }
 
@@ -817,6 +850,11 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                this.leftPos + ChemicalBarElement.X, this.topPos + ChemicalBarElement.Y,
                ChemicalBarElement.FRAME_WIDTH, ChemicalBarElement.FRAME_HEIGHT);
       }
+      if (this.hasTableWater()) {
+         if (!this.overTableWater(mouseX, mouseY)) return java.util.Optional.empty();
+         return this.fluidIngredient(factory, this.menu.syncedFluid(MachineMenu.DATA_FLUID_IN, MachineMenu.DATA_FLUID_IN_ID),
+               this.leftPos + WATER_X, this.topPos + WATER_Y, WATER_WIDTH, WATER_HEIGHT);
+      }
       if (this.hasMekOutputSlot() && this.isOverMekSlot(mouseX, mouseY)) {
          int x = this.mekSlotX();
          int y = this.topPos + 16;
@@ -913,6 +951,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
          return c_y.meknh_core.common.gui.element.DropperInteraction.click(pos,
                c_y.meknh_core.common.network.DropperUsePayload.TANK_CHEMICAL, 0,
                button, Screen.hasShiftDown());
+      }
+      if (this.hasTableWater()) {
+         return this.overTableWater(mouseX, mouseY) && c_y.meknh_core.common.gui.element.DropperInteraction.click(
+               pos, c_y.meknh_core.common.network.DropperUsePayload.TANK_FLUID, 0, button, Screen.hasShiftDown());
       }
       if (this.hasMekOutputSlot() && this.isOverMekSlot(mouseX, mouseY)) {
          // 客户端方块实体里的罐体不一定同步；使用菜单数据判断当前是气体还是流体。

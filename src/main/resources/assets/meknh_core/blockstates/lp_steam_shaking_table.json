@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "meknh_core:block/machine/shaking_table/drive"
+    },
+    "facing=east": {
+      "model": "meknh_core:block/machine/shaking_table/drive",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "meknh_core:block/machine/shaking_table/drive",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "meknh_core:block/machine/shaking_table/drive",
+      "y": 270
+    }
+  }
+}

@@ -53,6 +53,11 @@ public class MachineBlockItem extends BlockItem {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         boolean shift = Screen.hasShiftDown();
+        if (this.definition.isShakingTable() && !shift) {
+            tooltip.add(Component.translatable("machine.meknh_core.shaking_table.process").withStyle(ChatFormatting.GOLD));
+            tooltip.add(MachineDescriptions.description(this.definition.id()).copy().withStyle(ChatFormatting.GRAY));
+            return;
+        }
         boolean description = shift && isKeyDownN();
         if (description) {
             tooltip.add(MachineDescriptions.description(this.definition.id()));

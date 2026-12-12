@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WPW", "IBI", "SSS"],
+  "key": {
+    "W": { "item": "meknh_core:wood_fluid_pipe" },
+    "P": { "item": "meknh_ores:wooden_washing_pan" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "B": { "tag": "c:plates/bronze" },
+    "S": { "item": "minecraft:cobblestone_slab" }
+  },
+  "result": { "id": "meknh_core:lp_steam_shaking_table" }
+}

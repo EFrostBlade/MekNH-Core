@@ -2,7 +2,9 @@ package c_y.meknh_core.client;
 
 import c_y.meknh_core.MekNHCore;
 import c_y.meknh_core.api.chemical.DataFluidType;
+import c_y.meknh_core.api.machine.MachineDefinition;
 import c_y.meknh_core.api.machine.MachineRegistration;
+import c_y.meknh_core.client.render.ShakingTableRenderer;
 import c_y.meknh_core.api.generator.boiler.BoilerRegistration;
 import c_y.meknh_core.api.multiblock.MultiblockRegistration;
 import c_y.meknh_core.common.generator.boiler.BoilerScreen;
@@ -70,6 +72,13 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(
                 MultiblockRegistration.getBlockEntityType(MekNHCore.rl("primitive_blast_furnace")),
                 c_y.meknh_core.client.render.PrimitiveBlastFurnaceRenderer::new);
+        var table = MachineRegistration.getBlockEntityType(MachineDefinition.SHAKING_TABLE);
+        if (table != null) event.registerBlockEntityRenderer(table, context -> new ShakingTableRenderer());
+    }
+
+    @SubscribeEvent
+    public static void registerTableModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        ShakingTableRenderer.registerModels(event);
     }
 
     @SubscribeEvent

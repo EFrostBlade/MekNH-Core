@@ -117,9 +117,14 @@ public final class MachineRegistration {
             String path = MachineNames.internalPath(definition.id(), level);
             DeferredBlock<MachineBlock> block = BLOCKS.registerBlock(
                     path,
-                    properties -> new MachineBlock(properties, definition, level),
+                    properties -> definition.isShakingTable()
+                            ? new ShakingTableBlock(properties, definition, level)
+                            : new MachineBlock(properties, definition, level),
                     BlockBehaviour.Properties.of().strength(3.5F, 6.0F).requiresCorrectToolForDrops().sound(SoundType.METAL)
             );
+            if (definition.isShakingTable()) {
+                BLOCKS.register("shaking_table_feed", () -> ((ShakingTableBlock) block.get()).feed);
+            }
             blocks.add(Map.entry(level, block));
         }
 
@@ -156,6 +161,7 @@ public final class MachineRegistration {
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
         for (MachineVariant variant : VARIANTS.values()) {
+            if (variant.block().get() instanceof ShakingTableBlock table) table.feed.registerPorts(event);
             BlockEntityType<MachineBlockEntity> type = variant.blockEntityType().get();
             c_y.meknh_core.common.security.SecurityCapabilities.register(event, type);
             event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, type,

@@ -1,0 +1,14 @@
+{
+  "type": "meknh_core:machine",
+  "id": "meknh_core:shaking_table",
+  "level": "ULV",
+  "time": "3s",
+  "energy": 0.25,
+  "input": [
+    { "type": "item", "ingredient": "meknh_ores:raw_malachite", "count": 2 },
+    { "type": "fluid", "fluid": "minecraft:water", "amount": 200 }
+  ],
+  "output": [
+    { "type": "item", "id": "meknh_ores:enriched_malachite_sand", "count": 1 }
+  ]
+}
