@@ -1,0 +1,13 @@
+{
+  "type": "meknh_core:machine",
+  "id": "meknh_core:compressor",
+  "level": "ULV",
+  "time": "5s",
+  "energy": 0.25,
+  "input": [
+    { "type": "item", "ingredient": "meknh_ores:concentrate_chalcopyrite", "count": 4 }
+  ],
+  "output": [
+    { "type": "item", "id": "meknh_ores:briquette_chalcopyrite", "count": 1 }
+  ]
+}
