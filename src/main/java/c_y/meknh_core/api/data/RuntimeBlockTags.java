@@ -51,7 +51,8 @@ public final class RuntimeBlockTags {
             "bronze_gearbox",
             "bronze_frame",
             "coke_oven_bricks",
-            "primitive_blast_furnace_bricks"
+            "primitive_blast_furnace_bricks",
+            "bloomery_top"
     };
     private RuntimeBlockTags() {
     }

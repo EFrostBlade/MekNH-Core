@@ -1,0 +1,68 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#side",
+    "side": "meknh_core:block/multiblock/bloomery/side",
+    "front": "meknh_core:block/multiblock/bloomery/front",
+    "rear": "meknh_core:block/multiblock/bloomery/rear",
+    "base": "meknh_core:block/multiblock/bloomery/base",
+    "soot": "meknh_core:block/multiblock/bloomery/soot",
+    "hearth": "meknh_core:block/multiblock/bloomery/hearth"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 2], "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#base", "cullface": "down" },
+        "up": { "texture": "#base", "cullface": "up" },
+        "east": { "texture": "#side", "cullface": "east" },
+        "west": { "texture": "#side", "cullface": "west" },
+        "south": { "texture": "#rear", "cullface": "south" }
+      }
+    },
+    {
+      "from": [0, 11, 0], "to": [16, 16, 2],
+      "faces": {
+        "north": { "texture": "#front", "cullface": "north" },
+        "up": { "texture": "#base", "cullface": "up" },
+        "down": { "texture": "#soot" },
+        "west": { "texture": "#side", "cullface": "west" },
+        "east": { "texture": "#side", "cullface": "east" }
+      }
+    },
+    {
+      "from": [0, 0, 0], "to": [16, 4, 2],
+      "faces": {
+        "north": { "texture": "#front", "cullface": "north" },
+        "down": { "texture": "#base", "cullface": "down" },
+        "up": { "texture": "#soot" },
+        "west": { "texture": "#side", "cullface": "west" },
+        "east": { "texture": "#side", "cullface": "east" }
+      }
+    },
+    {
+      "from": [0, 4, 0], "to": [4, 11, 2],
+      "faces": {
+        "north": { "texture": "#front", "cullface": "north" },
+        "west": { "texture": "#side", "cullface": "west" },
+        "east": { "texture": "#soot" }
+      }
+    },
+    {
+      "from": [12, 4, 0], "to": [16, 11, 2],
+      "faces": {
+        "north": { "texture": "#front", "cullface": "north" },
+        "east": { "texture": "#side", "cullface": "east" },
+        "west": { "texture": "#soot" }
+      }
+    },
+    {
+      "from": [4, 4, 2], "to": [12, 11, 2],
+      "shade": false,
+      "neoforge_data": { "block_light": 15, "sky_light": 15, "ambient_occlusion": false },
+      "faces": {
+        "north": { "texture": "#hearth", "uv": [0, 0, 16, 14] }
+      }
+    }
+  ]
+}

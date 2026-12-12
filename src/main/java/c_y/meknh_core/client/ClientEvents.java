@@ -72,6 +72,9 @@ public final class ClientEvents {
         event.registerBlockEntityRenderer(
                 MultiblockRegistration.getBlockEntityType(MekNHCore.rl("primitive_blast_furnace")),
                 c_y.meknh_core.client.render.PrimitiveBlastFurnaceRenderer::new);
+        event.registerBlockEntityRenderer(
+                MultiblockRegistration.getBlockEntityType(MekNHCore.rl("bloomery")),
+                c_y.meknh_core.client.render.BloomeryRenderer::new);
         var table = MachineRegistration.getBlockEntityType(MachineDefinition.SHAKING_TABLE);
         if (table != null) event.registerBlockEntityRenderer(table, context -> new ShakingTableRenderer());
     }
@@ -85,6 +88,8 @@ public final class ClientEvents {
     public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
         event.register(c_y.meknh_core.common.blast.PrimitiveBlastFurnaceRegistration.PRIMITIVE_BLAST_FURNACE_MENU.get(),
                 c_y.meknh_core.common.blast.PrimitiveBlastFurnaceScreen::new);
+        event.register(c_y.meknh_core.common.bloomery.BloomeryRegistration.MENU.get(),
+                c_y.meknh_core.common.bloomery.BloomeryScreen::new);
         event.register(MachineRegistration.MACHINE_MENU.get(), MachineScreen::create);
         event.register(BoilerRegistration.BOILER_MENU.get(), BoilerScreen::new);
         event.register(MultiblockRegistration.HATCH_MENU.get(), HatchScreen::new);

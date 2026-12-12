@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "formed=false": { "model": "meknh_core:block/multiblock/bloomery_top" },
+    "formed=true": { "model": "meknh_core:block/multiblock/bloomery_crown" }
+  }
+}

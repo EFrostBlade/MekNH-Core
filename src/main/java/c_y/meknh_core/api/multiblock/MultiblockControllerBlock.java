@@ -152,6 +152,10 @@ public class MultiblockControllerBlock extends Block implements EntityBlock {
         if (!c_y.meknh_core.common.security.SecurityInteractions.checkAccess(level, pos, player)) {
             return InteractionResult.FAIL;
         }
+        if (level.getBlockEntity(pos) instanceof c_y.meknh_core.common.bloomery.BloomeryBlockEntity bloomery
+                && bloomery.takeBloom(player, hit)) {
+            return InteractionResult.CONSUME;
+        }
         if (level.getBlockEntity(pos) instanceof MultiblockControllerGui gui
                 && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                 && gui.openControllerGui(serverPlayer)) {

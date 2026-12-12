@@ -654,8 +654,12 @@ public final class MultiblockRegistration {
             BlockEntityType<?> type = variant.blockEntityType().get();
             c_y.meknh_core.common.security.SecurityCapabilities.register(event, type);
             event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, type,
-                    (blockEntity, side) -> blockEntity instanceof MultiblockControllerBlockEntity controller
-                            ? controller.itemContentsView() : null);
+                    (blockEntity, side) -> {
+                        if (blockEntity instanceof c_y.meknh_core.common.bloomery.BloomeryBlockEntity bloomery)
+                            return bloomery.output(side);
+                        return blockEntity instanceof MultiblockControllerBlockEntity controller
+                                ? controller.itemContentsView() : null;
+                    });
         }
     }
 

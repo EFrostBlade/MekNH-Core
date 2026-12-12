@@ -1,0 +1,13 @@
+{
+  "type": "meknh_core:machine",
+  "id": "bloomery",
+  "time": "30s",
+  "input": [
+    {"type": "item", "ingredient": "meknh_ores:iron_sand", "count": 12},
+    {"type": "item", "ingredient": "minecraft:charcoal", "count": 2}
+  ],
+  "output": [
+    {"type": "item", "id": "meknh_core:iron_bloom", "count": 1},
+    {"type": "item", "id": "meknh_core:bloomery_slag", "count": 2}
+  ]
+}

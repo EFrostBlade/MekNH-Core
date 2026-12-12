@@ -145,6 +145,7 @@ public final class MeknhJeiPlugin implements IModPlugin {
         MERGED_TYPES.clear();
         MultiblockRecipeLayouts.register(MekNHCore.rl("primitive_blast_furnace"),
                 new PrimitiveBlastFurnaceRecipeLayout());
+        MultiblockRecipeLayouts.register(MekNHCore.rl("bloomery"), new BloomeryRecipeLayout());
         // 只读原版配方的机器不再单独开页，直接并进原版分类。
         RecipeManager manager = Minecraft.getInstance().level == null ? null
                 : Minecraft.getInstance().level.getRecipeManager();

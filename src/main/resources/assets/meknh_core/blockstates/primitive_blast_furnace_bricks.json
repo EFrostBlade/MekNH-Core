@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "bloomery=false": {
       "model": "meknh_core:block/primitive_blast_furnace_bricks"
+    },
+    "bloomery=true": {
+      "model": "meknh_core:block/multiblock/bloomery_body"
     }
   }
 }

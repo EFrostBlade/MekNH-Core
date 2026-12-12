@@ -1,0 +1,13 @@
+{
+  "id": "bloomery",
+  "level": "none",
+  "time": "30s",
+  "share": false,
+  "结构": [
+    ["@", "b", "t"]
+  ],
+  "组成": {
+    "b": "meknh_core:primitive_blast_furnace_bricks",
+    "t": "meknh_core:bloomery_top"
+  }
+}

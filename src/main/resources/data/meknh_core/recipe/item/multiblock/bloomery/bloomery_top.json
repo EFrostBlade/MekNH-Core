@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "B B",
+    " P "
+  ],
+  "key": {
+    "B": {"item": "minecraft:brick"},
+    "P": {"item": "meknh_core:bronze_fluid_pipe"}
+  },
+  "result": {
+    "id": "meknh_core:bloomery_top",
+    "count": 1
+  }
+}

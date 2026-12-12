@@ -2,6 +2,7 @@ package c_y.meknh_core.common.event;
 
 import c_y.meknh_core.MekNHCore;
 import c_y.meknh_core.api.machine.ShakingTableBlock;
+import c_y.meknh_core.common.bloomery.BloomeryTopBlock;
 import net.minecraft.core.BlockPos;
 import c_y.meknh_core.api.multiblock.MultiblockPartBlock;
 import c_y.meknh_core.api.wrench.WrenchDismantle;
@@ -41,6 +42,14 @@ public final class WrenchInteractions {
     }
 
     @SubscribeEvent
+    public static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getLevel() instanceof Level level) {
+            var furnace = BloomeryTopBlock.owner(level, event.getPos(), event.getState());
+            if (furnace != null && !furnace.meknh_core$canAccess(event.getPlayer())) event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         if (event.getHand() != InteractionHand.MAIN_HAND) {
             return;
@@ -69,7 +78,9 @@ public final class WrenchInteractions {
             if (state.getBlock() instanceof ShakingTableBlock.Feed feed) {
                 pos = feed.mainPos(level, pos, state);
                 if (pos == null) return;
-            } else if (!WrenchDismantle.isDismantlable(state.getBlock())) {
+            } else if (!WrenchDismantle.isDismantlable(state.getBlock())
+                    && !(state.getBlock() instanceof BloomeryTopBlock)
+                    && BloomeryTopBlock.owner(level, pos, state) == null) {
                 return;
             }
             if (!level.isClientSide && !WrenchDismantle.canDismantleAt(level, pos, player)) {

@@ -1,0 +1,59 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#collar",
+    "collar": "meknh_core:block/multiblock/bloomery/collar",
+    "base": "meknh_core:block/multiblock/bloomery/base",
+    "rim": "meknh_core:block/multiblock/bloomery/rim",
+    "soot": "meknh_core:block/multiblock/bloomery/soot"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0], "to": [16, 7, 16],
+      "faces": {
+        "down": { "texture": "#base", "cullface": "down" },
+        "up": { "texture": "#soot" },
+        "north": { "texture": "#collar", "cullface": "north" },
+        "south": { "texture": "#collar", "cullface": "south" },
+        "east": { "texture": "#collar", "cullface": "east" },
+        "west": { "texture": "#collar", "cullface": "west" }
+      }
+    },
+    {
+      "from": [0, 7, 0], "to": [16, 16, 4],
+      "faces": {
+        "up": { "texture": "#rim", "cullface": "up" },
+        "north": { "texture": "#collar", "cullface": "north" },
+        "east": { "texture": "#collar", "cullface": "east" },
+        "west": { "texture": "#collar", "cullface": "west" },
+        "south": { "texture": "#soot" }
+      }
+    },
+    {
+      "from": [0, 7, 12], "to": [16, 16, 16],
+      "faces": {
+        "up": { "texture": "#rim", "cullface": "up" },
+        "south": { "texture": "#collar", "cullface": "south" },
+        "east": { "texture": "#collar", "cullface": "east" },
+        "west": { "texture": "#collar", "cullface": "west" },
+        "north": { "texture": "#soot" }
+      }
+    },
+    {
+      "from": [0, 7, 4], "to": [4, 16, 12],
+      "faces": {
+        "up": { "texture": "#rim", "cullface": "up" },
+        "west": { "texture": "#collar", "cullface": "west" },
+        "east": { "texture": "#soot" }
+      }
+    },
+    {
+      "from": [12, 7, 4], "to": [16, 16, 12],
+      "faces": {
+        "up": { "texture": "#rim", "cullface": "up" },
+        "east": { "texture": "#collar", "cullface": "east" },
+        "west": { "texture": "#soot" }
+      }
+    }
+  ]
+}

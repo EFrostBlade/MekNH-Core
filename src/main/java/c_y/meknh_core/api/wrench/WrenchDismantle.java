@@ -69,6 +69,8 @@ public final class WrenchDismantle {
      * 权限检查：私有机器 / 上锁锅炉不允许别人拆。
      */
     public static boolean canDismantleAt(Level level, BlockPos pos, Player player) {
+        var furnace = c_y.meknh_core.common.bloomery.BloomeryTopBlock.owner(level, pos, level.getBlockState(pos));
+        if (furnace != null) return furnace.meknh_core$canAccess(player);
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity instanceof c_y.meknh_core.common.security.SecureBlockEntity secure) {
             return secure.meknh_core$canAccess(player);

@@ -1,0 +1,6 @@
+{
+  "parent": "meknh_core:block/multiblock/bloomery",
+  "textures": {
+    "hearth": "meknh_core:block/multiblock/bloomery/hearth_active"
+  }
+}

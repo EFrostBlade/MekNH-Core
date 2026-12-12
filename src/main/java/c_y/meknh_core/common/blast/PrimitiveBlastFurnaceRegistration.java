@@ -2,6 +2,7 @@ package c_y.meknh_core.common.blast;
 
 import c_y.meknh_core.MekNHCore;
 import c_y.meknh_core.api.multiblock.MultiblockRegistration;
+import c_y.meknh_core.common.bloomery.FirebrickBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
@@ -21,7 +22,7 @@ public final class PrimitiveBlastFurnaceRegistration {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MekNHCore.MODID);
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MekNHCore.MODID);
     public static final DeferredBlock<Block> PRIMITIVE_BLAST_FURNACE_BRICKS = BLOCKS.register("primitive_blast_furnace_bricks",
-            () -> new Block(BlockBehaviour.Properties.of().strength(3.5F, 6F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
+            () -> new FirebrickBlock(BlockBehaviour.Properties.of().strength(3.5F, 6F).requiresCorrectToolForDrops().sound(SoundType.STONE)));
     public static final DeferredItem<BlockItem> PRIMITIVE_BLAST_FURNACE_BRICKS_ITEM = ITEMS.registerItem("primitive_blast_furnace_bricks",
             properties -> new BlockItem(PRIMITIVE_BLAST_FURNACE_BRICKS.get(), properties));
     public static final DeferredItem<Item> DUST_TINY_DARK_ASH = ITEMS.registerSimpleItem("dust_tiny_dark_ash");
