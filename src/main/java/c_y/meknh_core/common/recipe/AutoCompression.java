@@ -146,7 +146,8 @@ public final class AutoCompression {
 
         for (RecipeHolder<?> holder : input) {
             if (holder.value() instanceof AutoCompressionRecipe) {
-                // 配置文件本身不是可合成配方，消费掉不再留在配方表里
+                // 模组可能分批替换配方表。保留不可合成的配置，让后续新增的配方也能被接管。
+                kept.add(holder);
                 continue;
             }
             Decompress decompress = detectDecompress(holder);
