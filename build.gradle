@@ -174,6 +174,10 @@ dependencies {
     }
 }
 
+// CTM 兼容代码、资源与加载清单必须一同启用或排除。可用 -PskipCtmCompat 模拟 CI。
+def ctmCompatEnabled = !fileTree(dir: 'mods', include: ['*CTM*.jar']).isEmpty()
+        && !providers.gradleProperty('skipCtmCompat').isPresent()
+
 // This block of code expands all declared replace properties in the specified resource targets.
 // A missing property will result in an error. Properties are expanded using ${} Groovy notation.
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
@@ -186,6 +190,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_name               : mod_name,
             mod_license            : mod_license,
             mod_version            : mod_version,
+            ctmCompatEnabled       : ctmCompatEnabled,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
@@ -218,9 +223,6 @@ tasks.withType(JavaCompile).configureEach {
 
 // CTM 只发布在 CurseForge，CI 里拿不到它的 jar：没有 CTM 时把 CTM 兼容代码整体排除，
 // 保证 CI 能编译；本地 mods/ 里有 CTM 时正常参与编译，功能不受影响。
-// 本地想模拟 CI（例如验证排除规则）时加 -PskipCtmCompat。
-def ctmCompatEnabled = !fileTree(dir: 'mods', include: ['*CTM*.jar']).isEmpty()
-        && !providers.gradleProperty('skipCtmCompat').isPresent()
 if (!ctmCompatEnabled) {
     sourceSets.main.java.exclude 'c_y/meknh_core/mixin/ctm/**'
     sourceSets.main.java.exclude 'c_y/meknh_core/client/ctm/**'

@@ -72,10 +72,11 @@ config="${mod_id}.casing.mixins.json"
 [[mixins]]
 config="${mod_id}.recipe.mixins.json"
 
-# CTM Mixin（让多方块控制器与外壳之间也连接纹理；没装 CTM 时自动跳过）
+<% if (ctmCompatEnabled) { %>
+# CTM Mixin（让多方块控制器与外壳之间也连接纹理）
 [[mixins]]
 config="${mod_id}.ctm.mixins.json"
-
+<% } %>
 
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
